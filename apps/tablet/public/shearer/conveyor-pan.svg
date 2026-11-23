@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="62" viewBox="0 0 176 62">
+  <defs>
+    <linearGradient id="trough" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#9ba9af"/><stop offset=".23" stop-color="#60717a"/><stop offset="1" stop-color="#a3afb3"/>
+    </linearGradient>
+    <linearGradient id="wall" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#85959e"/><stop offset=".24" stop-color="#637680"/><stop offset=".76" stop-color="#475963"/><stop offset="1" stop-color="#74848b"/>
+    </linearGradient>
+    <pattern id="rack" width="16" height="10" patternUnits="userSpaceOnUse">
+      <rect width="16" height="10" fill="#475760"/>
+      <path d="M1 8 4 2h8L9 8Z" fill="#a5b1b5"/><path d="m4 2 8 0" stroke="#d3dadd"/>
+    </pattern>
+    <pattern id="links" width="16" height="4" patternUnits="userSpaceOnUse">
+      <rect x="1" y=".6" width="10" height="2.8" rx="1.4" fill="none" stroke="#394952" stroke-width="1.2"/>
+      <path d="M8 2h9" stroke="#c1cbce" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+  <!-- 侧视的中部槽。两条链列由横向刮板相连，槽帮上缘为销排。 -->
+  <path d="M0 1h176v9H0z" fill="url(#rack)"/>
+  <path d="M0 10h176v17H0z" fill="url(#trough)"/>
+  <path d="M0 12h176v4H0zm0 8h176v4H0z" fill="url(#links)"/>
+  <path d="m35 10 7 1-9 15h-9zm88 0 7 1-9 15h-9z" fill="#c1cccf" stroke="#495a62" stroke-width="1.4"/>
+  <path d="M0 26h176v31H0z" fill="url(#wall)"/>
+  <path d="M0 26h176v3H0z" fill="#bac5c8"/>
+  <path d="m9 34 63 0-6 11H16zm82 0h68l-7 11H98z" fill="#42535c" stroke="#8999a0" stroke-width="1.2"/>
+  <path d="M0 53h176v6H0z" fill="#46565f"/><path d="M0 54h176" stroke="#9eacb2" stroke-width="1.5"/>
+  <path d="m173 10-7 16v28l3 4" fill="none" stroke="#3b4c55" stroke-width="2"/>
+  <rect x="156" y="35" width="18" height="7" rx="3" fill="#9eaeb4" stroke="#455760"/>
+  <path d="M159 38.5h3m6 0h3" stroke="#48575f" stroke-width="2"/>
+</svg>

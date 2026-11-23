@@ -10,13 +10,12 @@ import {
 } from "@shearer/contracts";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   clearStoredAuthSession,
   fetchAuthMe,
   getSafeNextPath,
   getStoredAccessToken,
-  logoutCurrentSession,
 } from "@/lib/auth";
 import { resolveHttpBase } from "@/lib/api-base";
 
@@ -60,25 +59,6 @@ export type AppShellState = {
   now: Date | null;
 };
 
-export const formatStatusText = (status: string) => {
-  switch (status) {
-    case "connected":
-      return "已连接";
-    case "disconnected":
-      return "未连接";
-    case "ok":
-      return "正常";
-    case "warn":
-      return "预警";
-    case "error":
-      return "异常";
-    case "offline":
-      return "离线";
-    default:
-      return status;
-  }
-};
-
 export const formatDate = (value: Date | string | null, withWeekday = false) => {
   if (!value) {
     return "--";
@@ -114,9 +94,7 @@ export const formatTime = (value: Date | string | null) => {
   });
 };
 
-export const useAppShellState = (): AppShellState => {
-  const [bootstrap, setBootstrap] = useState<BootstrapResponse | null>(null);
-  const [connection, setConnection] = useState<ConnectionStatus>(fallbackConnection);
+export const useClock = () => {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -130,6 +108,14 @@ export const useAppShellState = (): AppShellState => {
       window.clearInterval(timer);
     };
   }, []);
+
+  return now;
+};
+
+export const useAppShellState = (): AppShellState => {
+  const now = useClock();
+  const [bootstrap, setBootstrap] = useState<BootstrapResponse | null>(null);
+  const [connection, setConnection] = useState<ConnectionStatus>(fallbackConnection);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,58 +187,28 @@ type AppShellProps = {
   /** 页面名，导航栏面包屑第一段 */
   title: string;
   children: ReactNode;
-  shellState: AppShellState;
+  shellState?: AppShellState;
   /** 当前页内子视图名，导航栏面包屑第二段；不传表示在页面第一层 */
   viewTitle?: string;
   /** 页内子视图的返回目标；不传表示返回键直接回主页面 */
   back?: NavBack;
-  /** 精简顶栏（主页面用）：只保留退出登录 + 模块状态灯 */
-  minimalHeader?: boolean;
+  /** 首页自带操作栏；子页面使用公共导航。 */
+  home?: boolean;
 };
 
 export function AppShell({
   back,
   children,
-  shellState,
-  minimalHeader = false,
+  home = false,
   title,
   viewTitle,
 }: AppShellProps) {
-  const { connection } = shellState;
   const pathname = usePathname();
   const router = useRouter();
   const [authStatus, setAuthStatus] = useState<"checking" | "authenticated" | "redirecting">(
     "checking",
   );
   const [, setCurrentUser] = useState<AuthUser | null>(null);
-  const [loggingOut, setLoggingOut] = useState(false);
-
-  const statusChips = useMemo(() => {
-    const device = (label: string, value: ConnectionStatus["hpc"]) => ({
-      label,
-      value: formatStatusText(value),
-      tone: value === "ok" ? "success" : value,
-    });
-    const link = {
-      label: "平板↔工控机",
-      value: formatStatusText(connection.tabletToIpc),
-      tone: connection.tabletToIpc === "connected" ? "success" : "offline",
-    };
-    // 精简顶栏（主页面）：8 个模块通讯状态；普通页面：链路 + 三大主控
-    if (minimalHeader) {
-      return [
-        device("HPC", connection.hpc),
-        device("MOC", connection.moc),
-        device("BOC", connection.boc),
-        device("AXI", connection.axi),
-        device("WCR", connection.wcr),
-        device("SGC", connection.sgc),
-        device("BP1", connection.bp1),
-        device("BP2", connection.bp2),
-      ];
-    }
-    return [link, device("HPC", connection.hpc), device("MOC", connection.moc), device("BOC", connection.boc)];
-  }, [connection, minimalHeader]);
 
   useEffect(() => {
     let cancelled = false;
@@ -284,7 +240,7 @@ export function AppShell({
       try {
         const session = await fetchAuthMe(accessToken);
 
-        if (cancelled) {
+        if (cancelled || getStoredAccessToken() !== accessToken) {
           return;
         }
 
@@ -300,11 +256,6 @@ export function AppShell({
         }
 
         clearStoredAuthSession();
-        try {
-          window.sessionStorage.removeItem("shearer.auth.user");
-        } catch {
-          // 忽略
-        }
         setCurrentUser(null);
         setAuthStatus("redirecting");
         router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
@@ -318,14 +269,6 @@ export function AppShell({
     };
   }, [pathname, router]);
 
-  const handleLogout = async () => {
-    setLoggingOut(true);
-    await logoutCurrentSession(getStoredAccessToken());
-    setCurrentUser(null);
-    setAuthStatus("redirecting");
-    router.replace("/login");
-  };
-
   if (authStatus !== "authenticated") {
     return (
       <main className="app-shell">
@@ -333,7 +276,7 @@ export function AppShell({
           <div className="content">
             <div className="content-inner">
               <div className="empty">
-                {loggingOut ? "正在退出登录..." : "正在验证登录状态并跳转..."}
+                正在验证登录状态并跳转...
               </div>
             </div>
           </div>
@@ -344,36 +287,8 @@ export function AppShell({
 
   return (
     <main className="app-shell">
-      <section className={minimalHeader ? "workspace home-workspace" : "workspace"}>
-        {minimalHeader ? (
-          <header className="toolbar">
-            <div className="toolbar-inner">
-              <div className="toolbar-left">
-                <span className="toolbar-brand">上海天地</span>
-              </div>
-              <div className="toolbar-right">
-                <div className="toolbar-session">
-                  <button
-                    className="toolbar-ghost"
-                    disabled={loggingOut}
-                    onClick={() => void handleLogout()}
-                    type="button"
-                  >
-                    {loggingOut ? "退出中..." : "退出登录"}
-                  </button>
-                </div>
-                <div className="status-cluster">
-                  {statusChips.map((chip) => (
-                    <div className={`status-chip ${chip.tone}`} key={chip.label}>
-                      <span className="status-dot" />
-                      <span>{chip.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </header>
-        ) : (
+      <section className={home ? "workspace home-workspace" : "workspace"}>
+        {!home && (
           // 子页面：固定导航栏，占位不覆盖内容
           // 左=退一层（标签写目的地）· 中=面包屑 · 右=子视图里才出现的主页面直达
           <header className="navbar">

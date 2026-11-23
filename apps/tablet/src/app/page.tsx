@@ -6,11 +6,13 @@ import {
   type MachineStatus,
 } from "@shearer/contracts";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { AppShell, formatDate, formatTime, useAppShellState } from "@/components/app-shell";
+import { AppShell, formatDate, formatTime, useClock } from "@/components/app-shell";
 import MachineMotionView from "@/components/machine-motion-view";
 import { prepareShearerArtwork } from "@/components/shearer-elevation";
 import { resolveHttpBase } from "@/lib/api-base";
+import { getStoredAccessToken, logoutCurrentSession } from "@/lib/auth";
 
 const MachineStatusApiResponseSchema = createApiSuccessResponseSchema(MachineStatusSchema);
 
@@ -244,10 +246,21 @@ const homeNavItems: readonly NavItem[] = [
 ] as const;
 
 export default function HomePage() {
-  const shellState = useAppShellState();
-  const { now } = shellState;
+  const now = useClock();
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
   const [showModel, setShowModel] = useState(false);
   const [machine, setMachine] = useState<MachineStatus | null>(null);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logoutCurrentSession(getStoredAccessToken());
+    } catch {
+      // The local session has also been cleared if the IPC is unreachable.
+    }
+    router.replace("/login");
+  };
 
   useEffect(prepareShearerArtwork, []);
 
@@ -288,7 +301,7 @@ export default function HomePage() {
   }, []);
 
   return (
-    <AppShell minimalHeader shellState={shellState} title="主页面">
+    <AppShell home title="主页面">
       <section className="page active">
         <div className="home-launchpad">
           <div className="home-view-bar">
@@ -316,9 +329,14 @@ export default function HomePage() {
               <div className="home-clock-time">{formatTime(now)}</div>
               <div className="home-clock-date">{formatDate(now, true)}</div>
             </div>
-            <div className="home-view-switch" role="group" aria-label="首页视图">
-              <button type="button" aria-pressed={!showModel} onClick={() => setShowModel(false)}>功能首页</button>
-              <button type="button" aria-pressed={showModel} onClick={() => setShowModel(true)}>采煤机模型</button>
+            <div className="home-actions">
+              <button className="toolbar-ghost" type="button" disabled={loggingOut} onClick={handleLogout}>
+                {loggingOut ? "退出中..." : "退出登录"}
+              </button>
+              <div className="home-view-switch" role="group" aria-label="首页视图">
+                <button type="button" aria-pressed={!showModel} onClick={() => setShowModel(false)}>功能首页</button>
+                <button type="button" aria-pressed={showModel} onClick={() => setShowModel(true)}>采煤机模型</button>
+              </div>
             </div>
           </div>
 

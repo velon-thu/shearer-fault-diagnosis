@@ -61,6 +61,7 @@ export const clearStoredAuthSession = () => {
   }
 
   window.sessionStorage.removeItem(AUTH_SESSION_KEY);
+  window.sessionStorage.removeItem("shearer.auth.user");
 };
 
 export const getStoredAccessToken = () => {
@@ -138,10 +139,10 @@ export const fetchAuthMe = async (accessToken: string): Promise<AuthMeResponse> 
   const json = await response.json();
   const parsed = AuthMeApiResponseSchema.parse(json);
 
-  setStoredAuthSession({
-    accessToken,
-    expiresAt: parsed.data.expiresAt,
-  });
+  // A verification started before logout must not restore that session.
+  if (getStoredAuthSession()?.accessToken === accessToken) {
+    setStoredAuthSession({ accessToken, expiresAt: parsed.data.expiresAt });
+  }
 
   return parsed.data;
 };
