@@ -59,6 +59,7 @@ Thumbs.db
 # local tooling
 .vercel/
 .codex
+/CLAUDE.md
 
 # windows alternate data stream files
 *:Zone.Identifier
