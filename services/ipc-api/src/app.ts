@@ -13,6 +13,7 @@ import {
   InternalFaultRulesSchema,
   LiveFaultsResponseSchema,
   MachineStatusSchema,
+  MachineMotionSchema,
   FreezeFrameSchema,
   HealthReportSchema,
   TimelineQuerySchema,
@@ -59,7 +60,7 @@ import {
 } from "./mock";
 import { initializeSqlite } from "./db/sqlite";
 import { readDiagnosisTrees } from "./diagnosis/trees";
-import { readShmLive } from "./shm/live";
+import { readMachineMotion, readShmLive, watchShmHeartbeat } from "./shm/live";
 import {
   DataplaneDataSourceAdapter,
   type DataSourceAdapter,
@@ -82,6 +83,7 @@ const InternalFaultRulesApiResponseSchema = createApiSuccessResponseSchema(Inter
 const LiveFaultsApiResponseSchema = createApiSuccessResponseSchema(LiveFaultsResponseSchema);
 const DowntimeApiResponseSchema = createApiSuccessResponseSchema(DowntimeResponseSchema);
 const MachineStatusApiResponseSchema = createApiSuccessResponseSchema(MachineStatusSchema);
+const MachineMotionApiResponseSchema = createApiSuccessResponseSchema(MachineMotionSchema.nullable());
 const FreezeFrameApiResponseSchema = createApiSuccessResponseSchema(FreezeFrameSchema);
 const HealthReportApiResponseSchema = createApiSuccessResponseSchema(HealthReportSchema);
 const TimelineApiResponseSchema = createApiSuccessResponseSchema(TimelineResponseSchema);
@@ -151,6 +153,12 @@ export const buildApp = ({
   });
 
   app.register(websocket);
+
+  let stopHeartbeat: (() => void) | undefined;
+  app.addHook("onReady", async () => {
+    stopHeartbeat = watchShmHeartbeat();
+  });
+  app.addHook("onClose", async () => stopHeartbeat?.());
 
   app.get("/api/health", async () =>
     HealthApiResponseSchema.parse({
@@ -417,6 +425,10 @@ export const buildApp = ({
       success: true,
       data: await adapter.getMachineStatus(),
     }),
+  );
+
+  app.get("/api/machine-motion", async () =>
+    MachineMotionApiResponseSchema.parse({ success: true, data: readMachineMotion() }),
   );
 
   app.get("/api/downtime", async (request) => {

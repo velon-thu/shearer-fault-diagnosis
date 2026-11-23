@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
+  MachineMotion,
   ShmFault,
   ShmFifo,
   ShmLiveResponse,
@@ -145,11 +146,41 @@ const faultActive = (trigger: string, v: number): boolean => {
   return false;
 };
 
-// 心跳活性判定：模块级记忆上次心跳值与变化时刻
-let lastHeartbeat = -1;
-let lastHeartbeatChange = 0;
+const FRESH_FOR_MS = 3_000;
+let lastRecords: number | null = null;
+let lastReadAt = -Infinity;
+let lastAdvanceAt = -Infinity;
 
-export const readShmLive = (): ShmLiveResponse => {
+function readSnapshot(): Buffer | null {
+  let buf: Buffer | null;
+  try {
+    buf = readFileSync(SHM_PATH);
+    if (buf.length < SHM_WORDS * 2) buf = null;
+  } catch {
+    buf = null;
+  }
+  const records = buf?.readUInt32LE(META_RECORD_LO * 2) ?? null;
+  const now = performance.now();
+  if (!records || lastRecords === null || records < lastRecords || now - lastReadAt >= FRESH_FOR_MS) {
+    // A resident segment can outlive its writer. Its first value only establishes a baseline.
+    lastAdvanceAt = -Infinity;
+  } else if (records > lastRecords) {
+    lastAdvanceAt = now;
+  }
+  lastRecords = records;
+  lastReadAt = now;
+  return buf;
+}
+
+// Sample the 8 KiB segment once per second for all tablets. Only requests decode its variables.
+export function watchShmHeartbeat() {
+  readSnapshot();
+  const timer = setInterval(readSnapshot, 1_000);
+  timer.unref();
+  return () => clearInterval(timer);
+}
+
+export const readShmLive = (tags?: ReadonlySet<string>): ShmLiveResponse => {
   const empty: ShmLiveResponse = {
     available: false,
     shmName: SHM_NAME,
@@ -160,39 +191,18 @@ export const readShmLive = (): ShmLiveResponse => {
     fifos: [],
   };
 
-  if (!existsSync(SHM_PATH)) {
-    return empty;
-  }
-
-  let buf: Buffer;
-
-  try {
-    buf = readFileSync(SHM_PATH);
-  } catch {
-    return empty;
-  }
-
-  if (buf.length < SHM_WORDS * 2) {
-    return empty;
-  }
+  const buf = readSnapshot();
+  if (!buf) return empty;
 
   const word = (addr: number) => buf.readUInt16LE(addr * 2);
 
-  const heartbeat = word(META_HEARTBEAT);
-  const now = Date.now();
-
-  if (heartbeat !== lastHeartbeat) {
-    lastHeartbeat = heartbeat;
-    lastHeartbeatChange = now;
-  }
-
   const meta = {
-    heartbeat,
+    heartbeat: word(META_HEARTBEAT),
     records: word(META_RECORD_HI) * 65536 + word(META_RECORD_LO),
     fileIndex: word(META_FILE_INDEX),
     fileTotal: word(META_FILE_TOTAL),
     intervalMs: word(META_INTERVAL_MS),
-    replayerAlive: now - lastHeartbeatChange < 3_000,
+    replayerAlive: lastReadAt - lastAdvanceAt < FRESH_FOR_MS,
   };
 
   const defi = loadDefi();
@@ -204,6 +214,7 @@ export const readShmLive = (): ShmLiveResponse => {
   const variables: ShmVariable[] = [];
 
   for (const s of defi.sensors) {
+    if (tags && !tags.has(s.std_tag)) continue;
     const raw = word(s.add);
     const base = s.signed ? toInt16(raw) : raw;
     variables.push({
@@ -221,6 +232,7 @@ export const readShmLive = (): ShmLiveResponse => {
   }
 
   for (const s of defi.statuses) {
+    if (tags && !tags.has(s.std_tag)) continue;
     const raw = word(s.add);
     variables.push({
       add: s.add,
@@ -235,6 +247,8 @@ export const readShmLive = (): ShmLiveResponse => {
       sheet: s.sheet,
     });
   }
+
+  if (tags) return { ...empty, available: true, meta, variables };
 
   const ops: ShmOpsGroup[] = defi.ops.map((g) => {
     const code = word(g.addr_hi) * 65536 + word(g.addr_lo);
@@ -282,3 +296,45 @@ export const readShmLive = (): ShmLiveResponse => {
     fifos,
   };
 };
+
+const motionTags = new Set([
+  "moving_left", "moving_right", "moc_comm_ok",
+  ...["left", "right"].flatMap((side) =>
+    ["swing_sensor_ok", "arm_swing_angle", "arm_height", "cutter_running",
+      "pos_encoder_ok", "speed_measured", "position"].map((tag) => `${side}_${tag}`)),
+]);
+
+/** 同一帧采集左右两侧，只向平板传送动画所需的反馈。 */
+export function readMachineMotion(): MachineMotion | null {
+  const { meta, variables } = readShmLive(motionTags);
+  if (!meta?.replayerAlive || !meta.records || !variables.length) return null;
+  const values = new Map(variables.filter((v) => v.org).map((v) => [v.stdTag, v.value]));
+  const arm = (side: "left" | "right") => {
+    const valid = values.get(`${side}_swing_sensor_ok`) === 1;
+    const angle = values.get(`${side}_arm_swing_angle`);
+    const running = values.get("moc_comm_ok") === 1 ? values.get(`${side}_cutter_running`) : undefined;
+    return {
+      angleDeg: valid && angle !== undefined && Math.abs(angle) <= 90 ? angle : null,
+      heightM: valid ? values.get(`${side}_arm_height`) ?? null : null,
+      cutterRunning: running === undefined ? null : running === 1,
+    };
+  };
+
+  // 有符号速度在换向时会变负。绝对值给速度表，方向用主控的独立反馈位。
+  let speedMmin: number | null = null;
+  let positionM: number | null = null;
+  for (const side of ["left", "right"]) {
+    if (values.get(`${side}_pos_encoder_ok`) !== 1) continue;
+    const speed = values.get(`${side}_speed_measured`);
+    if (speedMmin === null && speed !== undefined && Math.abs(speed) < 600) speedMmin = Math.abs(speed);
+    positionM ??= values.get(`${side}_position`) ?? null;
+  }
+  const left = values.get("moving_left");
+  const right = values.get("moving_right");
+  let direction: MachineMotion["direction"] = null;
+  if (speedMmin === 0) direction = "stopped";
+  else if (speedMmin !== null && left === 1 && right === 0) direction = "left";
+  else if (speedMmin !== null && left === 0 && right === 1) direction = "right";
+
+  return { sequence: meta.records, direction, speedMmin, positionM, left: arm("left"), right: arm("right") };
+}

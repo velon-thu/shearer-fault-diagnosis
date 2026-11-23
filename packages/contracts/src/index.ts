@@ -766,6 +766,22 @@ export const MachineStatusSchema = z.object({
   speedMmin: z.number(), // 当前牵引速度 m/min（无效读数按 0）
 });
 
+const MachineArmSchema = z.object({
+  angleDeg: z.number().nullable(),
+  heightM: z.number().nullable(),
+  cutterRunning: z.boolean().nullable(),
+});
+
+export const MachineMotionSchema = z.object({
+  sequence: z.number(),
+  direction: z.enum(["left", "right", "stopped"]).nullable(),
+  speedMmin: z.number().nullable(),
+  positionM: z.number().nullable(),
+  left: MachineArmSchema,
+  right: MachineArmSchema,
+});
+export type MachineMotion = z.infer<typeof MachineMotionSchema>;
+
 // ===== 停机分析 =====
 export const DowntimeCauseSchema = z.enum(["fault", "manual", "idle"]);
 

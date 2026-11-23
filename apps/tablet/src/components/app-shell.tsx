@@ -344,7 +344,7 @@ export function AppShell({
 
   return (
     <main className="app-shell">
-      <section className="workspace">
+      <section className={minimalHeader ? "workspace home-workspace" : "workspace"}>
         {minimalHeader ? (
           <header className="toolbar">
             <div className="toolbar-inner">

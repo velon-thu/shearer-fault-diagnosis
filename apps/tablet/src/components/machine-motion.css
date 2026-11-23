@@ -1,0 +1,123 @@
+.model-view {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-rows: minmax(160px, 1fr) auto;
+  gap: clamp(10px, 1.3vh, 20px);
+  overflow: auto;
+}
+.model-stage {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--text);
+  background: transparent;
+}
+.model-stage-heading,
+.model-readout header,
+.model-readout-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.model-stage-heading { position: absolute; z-index: 1; inset: 0 0 auto; padding: clamp(12px, 1.7vh, 24px) clamp(16px, 2vw, 32px) 0; }
+.model-stage-heading h2 { font-size: clamp(18px, 1.55vw, 28px); margin: 0; }
+.model-source, .model-readout-foot strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+.model-source { font-size: clamp(13px, 1.1vw, 19px); }
+.model-source i, .model-readout-foot i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.model-source.model-active, .model-readout-foot .model-active { color: var(--green-text); }
+.model-elevation { position: relative; min-height: 0; overflow: hidden; }
+.model-sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--model-scale, 0));
+}
+.model-parts, .model-parts div, .model-parts img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.model-parts img { max-width: none; pointer-events: none; }
+.model-caption {
+  color: var(--text-2);
+  font-size: clamp(12px, 1vw, 17px);
+  padding: 2px clamp(16px, 2vw, 32px) clamp(8px, 1.2vh, 16px);
+}
+.model-tracking .model-arm { transition: transform .65s ease-out; }
+.model-drum {
+  transform-origin: 0 0;
+  animation: model-drum-spin 4s linear infinite;
+  animation-play-state: paused;
+}
+.model-drum.is-running { will-change: transform; animation-play-state: running; }
+@keyframes model-drum-spin { to { transform: rotate(-1turn); } }
+
+.model-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 18px);
+}
+.model-readout {
+  min-width: 0;
+  padding: clamp(12px, 1.45vw, 24px);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.model-readout h3 { margin: 0; font-size: clamp(16px, 1.45vw, 25px); }
+.model-readout header span { color: var(--cyan-text); font-weight: 650; font-size: clamp(13px, 1.12vw, 19px); }
+.model-readout dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: clamp(10px, 1.6vh, 22px) 0;
+}
+.model-readout dt, .model-readout-foot { color: var(--text-2); font-size: clamp(12px, 1.05vw, 18px); }
+.model-readout dd {
+  margin: 4px 0 0;
+  font-size: clamp(19px, 2.1vw, 38px);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.model-readout small { margin-left: .24em; font-size: .48em; font-weight: 500; color: var(--text-2); }
+.model-no-value { color: var(--text-3); }
+.model-readout-foot, .model-travel {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(8px, 1.1vh, 16px);
+}
+.model-travel { display: flex; align-items: center; gap: 9px; color: var(--text-3); }
+.model-travel b { line-height: 1; font-size: clamp(15px, 1.4vw, 24px); letter-spacing: 2px; }
+.model-travel i { flex: 1; height: 1px; background: var(--line-strong); }
+.model-travel.left b:first-child, .model-travel.right b:last-child { color: var(--cyan-text); }
+.model-travel.left b:first-child { animation: model-left 1.2s ease-in-out infinite; }
+.model-travel.right b:last-child { animation: model-right 1.2s ease-in-out infinite; }
+@keyframes model-left { 50% { transform: translateX(-4px); } }
+@keyframes model-right { 50% { transform: translateX(4px); } }
+@media (max-width: 650px) {
+  .model-view { grid-template-rows: minmax(180px, 32vh) auto; }
+  .model-readouts { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .model-tracking .model-arm { transition: none; }
+  .model-drum, .model-travel.left b, .model-travel.right b { animation: none; }
+}

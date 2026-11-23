@@ -8,6 +8,8 @@ import {
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppShell, formatDate, formatTime, useAppShellState } from "@/components/app-shell";
+import MachineMotionView from "@/components/machine-motion-view";
+import { prepareShearerArtwork } from "@/components/shearer-elevation";
 import { resolveHttpBase } from "@/lib/api-base";
 
 const MachineStatusApiResponseSchema = createApiSuccessResponseSchema(MachineStatusSchema);
@@ -244,10 +246,14 @@ const homeNavItems: readonly NavItem[] = [
 export default function HomePage() {
   const shellState = useAppShellState();
   const { now } = shellState;
+  const [showModel, setShowModel] = useState(false);
   const [machine, setMachine] = useState<MachineStatus | null>(null);
+
+  useEffect(prepareShearerArtwork, []);
 
   // 机况胶囊：3s 轮询
   useEffect(() => {
+    if (showModel) return;
     let cancelled = false;
     const load = async () => {
       try {
@@ -270,7 +276,7 @@ export default function HomePage() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [showModel]);
 
   // 主页面单屏固定，禁用页面滚动
   useEffect(() => {
@@ -285,57 +291,65 @@ export default function HomePage() {
     <AppShell minimalHeader shellState={shellState} title="主页面">
       <section className="page active">
         <div className="home-launchpad">
-          {machine ? (
-            <div
-              className="home-machine"
-              style={{ borderColor: `${MACHINE_STYLE[machine.state].color}55` }}
-            >
-              <span
-                className="home-machine-dot"
-                style={{
-                  background: MACHINE_STYLE[machine.state].color,
-                  boxShadow: `0 0 0 0 ${MACHINE_STYLE[machine.state].color}88`,
-                }}
-              />
-              <strong style={{ color: MACHINE_STYLE[machine.state].color }}>
-                {MACHINE_STYLE[machine.state].label}
-              </strong>
-              <span className="home-machine-sep" />
-              <strong className="home-machine-speed">{machine.speedMmin.toFixed(2)}</strong>
-              <span className="home-machine-unit">m/min</span>
+          <div className="home-view-bar">
+            {!showModel && machine ? (
+              <div
+                className="home-machine"
+                style={{ borderColor: `${MACHINE_STYLE[machine.state].color}55` }}
+              >
+                <span
+                  className="home-machine-dot"
+                  style={{
+                    background: MACHINE_STYLE[machine.state].color,
+                    boxShadow: `0 0 0 0 ${MACHINE_STYLE[machine.state].color}88`,
+                  }}
+                />
+                <strong style={{ color: MACHINE_STYLE[machine.state].color }}>
+                  {MACHINE_STYLE[machine.state].label}
+                </strong>
+                <span className="home-machine-sep" />
+                <strong className="home-machine-speed">{machine.speedMmin.toFixed(2)}</strong>
+                <span className="home-machine-unit">m/min</span>
+              </div>
+            ) : null}
+            <div className="home-clock">
+              <div className="home-clock-time">{formatTime(now)}</div>
+              <div className="home-clock-date">{formatDate(now, true)}</div>
             </div>
-          ) : null}
-          <div className="home-clock">
-            <div className="home-clock-time">{formatTime(now)}</div>
-            <div className="home-clock-date">{formatDate(now, true)}</div>
+            <div className="home-view-switch" role="group" aria-label="首页视图">
+              <button type="button" aria-pressed={!showModel} onClick={() => setShowModel(false)}>功能首页</button>
+              <button type="button" aria-pressed={showModel} onClick={() => setShowModel(true)}>采煤机模型</button>
+            </div>
           </div>
 
-          <div className="launchpad-grid">
-            {homeNavItems.map((item) => (
-              <Link
-                className="lp-card"
-                href={item.href}
-                key={item.label}
-                style={
-                  {
-                    "--lp-from": item.from,
-                    "--lp-to": item.to,
-                    "--lp-tint": item.tint,
-                  } as React.CSSProperties
-                }
-              >
-                <span className="lp-card-icon">
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    {ICONS[item.icon]}
+          {showModel ? <MachineMotionView /> : (
+            <div className="launchpad-grid">
+              {homeNavItems.map((item) => (
+                <Link
+                  className="lp-card"
+                  href={item.href}
+                  key={item.label}
+                  style={
+                    {
+                      "--lp-from": item.from,
+                      "--lp-to": item.to,
+                      "--lp-tint": item.tint,
+                    } as React.CSSProperties
+                  }
+                >
+                  <span className="lp-card-icon">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      {ICONS[item.icon]}
+                    </svg>
+                  </span>
+                  <span className="lp-card-title">{item.label}</span>
+                  <svg className="lp-card-chev" viewBox="0 0 24 24">
+                    <path d="m9.5 5.5 7 6.5-7 6.5" {...stroke} strokeWidth={2} />
                   </svg>
-                </span>
-                <span className="lp-card-title">{item.label}</span>
-                <svg className="lp-card-chev" viewBox="0 0 24 24">
-                  <path d="m9.5 5.5 7 6.5-7 6.5" {...stroke} strokeWidth={2} />
-                </svg>
-              </Link>
-            ))}
-          </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </AppShell>
