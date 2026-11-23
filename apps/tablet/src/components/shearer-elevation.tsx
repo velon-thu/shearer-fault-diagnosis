@@ -74,8 +74,8 @@ function fitScene(width: number, height: number, cardWidth: number, cardHeight: 
   const inboard = Math.abs(rimCenter(90 - referenceAngle).x - hinge.x);
   const centerGap = 2 * (halfHingeSpacing - inboard - rim.radius - 10) * scale - gap;
   const belowRail = (hinge.y + reach - travelReadoutY) * scale;
-  const tuckFooter = centerGap >= 220 && footerHeight + gap <= belowRail;
-  const footerWidth = Math.min(width, 380, tuckFooter ? centerGap : width);
+  const tuckFooter = centerGap >= 280 && footerHeight + gap <= belowRail;
+  const footerWidth = Math.min(width, 680, tuckFooter ? centerGap : width);
   const footerBand = tuckFooter ? 0 : footerHeight + gap;
   if (!tuckFooter) scale = scaleFor(height - footerBand);
 
@@ -99,7 +99,15 @@ function leaderPath(layout: ReturnType<typeof fitScene>, center: ReturnType<type
   const dy = drumY - y;
   const boxEdge = Math.min(layout.cardWidth / (2 * Math.abs(dx)), layout.cardHeight / (2 * Math.abs(dy)));
   const rimEdge = 1 - (rim.radius * layout.scale + 2) / Math.hypot(dx, dy);
-  return `M ${x + dx * boxEdge} ${y + dy * boxEdge} L ${x + dx * rimEdge} ${y + dy * rimEdge}`;
+  return {
+    d: `M ${x + dx * boxEdge} ${y + dy * boxEdge} L ${x + dx * rimEdge} ${y + dy * rimEdge}`,
+    end: { x: x + dx * rimEdge, y: y + dy * rimEdge },
+  };
+}
+
+function Leader({ layout, center, side }: { layout: ReturnType<typeof fitScene>; center: ReturnType<typeof rimCenter>; side: Side }) {
+  const { d, end } = leaderPath(layout, center, side);
+  return <><path d={d} /><circle cx={end.x} cy={end.y} r={4.5} /></>;
 }
 
 function PhotoArm({ side, degrees, running }: { side: Side; degrees: number; running: boolean }) {
@@ -161,8 +169,8 @@ export const ShearerElevation = memo(function ShearerElevation({ pose, angles, p
           </div>
         </div>
         {layout && <svg className="model-leaders" aria-hidden="true">
-          <path d={leaderPath(layout, l, "left")} />
-          <path d={leaderPath(layout, r, "right")} />
+          <Leader layout={layout} center={l} side="left" />
+          <Leader layout={layout} center={r} side="right" />
         </svg>}
         <ArmReadout side="左" arm={pose?.left} previous={previous?.left}
           style={{ left: layout?.labelX, top: layout?.labelTop }} />

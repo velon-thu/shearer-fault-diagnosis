@@ -7,7 +7,7 @@ function Measurement({ label, value, precision, unit }: {
   return (
     <div>
       <dt>{label}</dt>
-      <dd>{value == null ? "—" : <>{value.toFixed(precision)}<small>{unit}</small></>}</dd>
+      <dd>{value == null ? "—" : <>{value.toFixed(precision)}<small data-unit={unit}>{unit}</small></>}</dd>
     </div>
   );
 }
@@ -19,11 +19,20 @@ export function ArmReadout({ side, arm, previous, style }: {
   const before = previous?.angleDeg;
   const change = angle != null && before != null ? angle - before : 0;
   const running = arm?.cutterRunning;
+  const state = running == null ? "unknown" : running ? "running" : "stopped";
   return (
     <section className="arm-readout" aria-label={side + "摇臂"} style={style}>
       <header>
-        <h3>{side}摇臂{change !== 0 && <span aria-label={change > 0 ? "上升" : "下降"}>{change > 0 ? " ↑" : " ↓"}</span>}</h3>
-        <span className="cutter-state" data-running={running === true}>
+        <h3>
+          {side}摇臂
+          {change !== 0 && (
+            <span className="arm-trend" data-trend={change > 0 ? "up" : "down"} aria-label={change > 0 ? "上升" : "下降"}>
+              {change > 0 ? "↑" : "↓"}
+            </span>
+          )}
+        </h3>
+        <span className="cutter-state" data-state={state}>
+          <i aria-hidden="true" />
           {running == null ? "待反馈" : running ? "滚筒运行" : "滚筒停止"}
         </span>
       </header>
@@ -35,20 +44,28 @@ export function ArmReadout({ side, arm, previous, style }: {
   );
 }
 
-const travelText = { left: "← 向左牵引", right: "向右牵引 →", stopped: "静止" };
+const travelArrow = { left: "←", right: "→", stopped: "■" };
+const travelText = { left: "向左牵引", right: "向右牵引", stopped: "静止" };
 
 export function TravelReadout({ pose, status, style }: {
   pose: MachineMotion | null; status: "waiting" | "live" | "offline"; style: CSSProperties;
 }) {
-  const label = pose?.direction ? travelText[pose.direction]
+  const direction = pose?.direction;
+  const label = direction ? travelText[direction]
     : status === "offline" ? "数据中断" : status === "waiting" ? "等待反馈" : "方向待确认";
+  const tone = direction ?? (status === "offline" ? "offline" : "unknown");
   return (
     <section className="travel-readout" aria-label="牵引部" style={style}>
-      <dl>
-        <Measurement label="行走速度" value={pose?.speedMmin} precision={2} unit="m/min" />
-        <Measurement label="机身位置" value={pose?.positionM} precision={2} unit="m" />
-      </dl>
-      <span className="travel-state" data-direction={pose?.direction} role="status">{label}</span>
+      <div className="travel-inner">
+        <div className="travel-state" data-direction={tone} role="status">
+          <span className="travel-arrow" aria-hidden="true">{direction ? travelArrow[direction] : "…"}</span>
+          <span>{label}</span>
+        </div>
+        <dl>
+          <Measurement label="行走速度" value={pose?.speedMmin} precision={2} unit="m/min" />
+          <Measurement label="机身位置" value={pose?.positionM} precision={2} unit="m" />
+        </dl>
+      </div>
     </section>
   );
 }
