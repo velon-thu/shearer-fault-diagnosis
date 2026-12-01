@@ -148,4 +148,5 @@ class App(Gtk.Application):
 
 
 if __name__ == "__main__":
+    GLib.set_prgname("com.tiandi.NfcOffline")      # 任务栏按它找图标
     sys.exit(App().run(None))
