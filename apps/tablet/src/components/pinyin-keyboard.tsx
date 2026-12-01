@@ -144,8 +144,8 @@ export function PinyinKeyboard({ inputRef, value, onChange, onClose, onHeight }:
   );
 
   return (
-    // onPointerDown preventDefault：点按键不夺走输入框焦点
-    <div className="login-osk py-osk" onPointerDown={(event) => event.preventDefault()} ref={rootRef}>
+    // 拦 mousedown：点按键不夺走输入框焦点。不能拦 pointerdown，WebKit 会把触摸的点击整个吞掉
+    <div className="login-osk py-osk" onMouseDown={(event) => event.preventDefault()} ref={rootRef}>
       {composing ? (
         <div className="py-bar">
           {letters === "" ? null : <span className="py-letters">{letters}</span>}

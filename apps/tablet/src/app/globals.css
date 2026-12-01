@@ -6773,6 +6773,12 @@ button.calendar-cell {
   gap: clamp(7px, 0.8vh, 10px);
 }
 
+.py-osk button,
+.nfc-page button {
+  /* 连着点不当成双击放大，点下去马上有反应 */
+  touch-action: manipulation;
+}
+
 .py-osk .fc-key {
   height: clamp(48px, 5vh, 60px);
   max-width: none;
