@@ -4,10 +4,13 @@ import {
   SettingsSnapshotSchema,
   createApiSuccessResponseSchema,
   type DeviceStatus,
+  type NfcTablet,
   type SettingsSnapshot,
 } from "@shearer/contracts";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell, useAppShellState } from "@/components/app-shell";
+import { useNfc } from "@/components/nfc-provider";
+import { fetchNfcTablets, formatUid } from "@/lib/nfc";
 import { useTheme, type ThemeName } from "@/lib/theme";
 import { resolveHttpBase } from "@/lib/api-base";
 
@@ -52,6 +55,14 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshedAt, setRefreshedAt] = useState<number | null>(null);
+
+  const nfc = useNfc();
+  const [nfcTablets, setNfcTablets] = useState<NfcTablet[]>([]);
+
+  useEffect(() => {
+    // 取不到就不显示 NFC 卡片，不影响别的设置
+    fetchNfcTablets().then(setNfcTablets, () => setNfcTablets([]));
+  }, []);
 
   const loadSettings = async () => {
     try {
@@ -101,6 +112,8 @@ export default function SettingsPage() {
 
   const dataSource = settings?.dataSource;
   const onlineCount = modules.filter((m) => m.status === "ok").length;
+  const nfcReady = nfc.tablet?.online === true && nfc.tablet.reader === "ready";
+  const nfcStatus = !nfc.tablet?.online ? "平板离线" : nfcReady ? "读卡器就绪" : "读卡器异常";
 
   return (
     <AppShell shellState={shellState} title="系统设置">
@@ -171,6 +184,45 @@ export default function SettingsPage() {
                   ))}
                 </div>
               </div>
+
+              {/* ===== NFC：这个浏览器开在哪台平板上 ===== */}
+              {nfcTablets.length > 0 ? (
+                <div className="st-card st-card-wide">
+                  <div className="st-card-head">
+                    <h3>本机 NFC</h3>
+                    {nfc.tabletId ? (
+                      <span className={`st-chip${nfcReady ? " ok" : " warn"}`}>{nfcStatus}</span>
+                    ) : null}
+                  </div>
+                  <div className="nfc-tablets">
+                    <button
+                      className={`nfc-tablet${nfc.tabletId === null ? " active" : ""}`}
+                      onClick={() => nfc.setTabletId(null)}
+                      type="button"
+                    >
+                      不使用
+                    </button>
+                    {nfcTablets.map((item) => (
+                      <button
+                        className={`nfc-tablet${nfc.tabletId === item.tabletId ? " active" : ""}`}
+                        key={item.tabletId}
+                        onClick={() => nfc.setTabletId(item.tabletId)}
+                        type="button"
+                      >
+                        {item.tabletId}
+                      </button>
+                    ))}
+                  </div>
+                  {nfc.tablet?.tag ? (
+                    <div className="st-rows">
+                      <div className="st-row">
+                        <span>当前标签</span>
+                        <b>{formatUid(nfc.tablet.tag.uid)}</b>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               {/* ===== 数据源 ===== */}
               <div className="st-card st-card-wide">

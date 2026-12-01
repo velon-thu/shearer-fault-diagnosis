@@ -1,0 +1,156 @@
+# 采煤机现场词：拼音(音节用空格隔开) 词。排在通用词前面
+jie ge dian ji 截割电机
+jie ge bu 截割部
+jie ge 截割
+qian yin dian ji 牵引电机
+qian yin bu 牵引部
+qian yin 牵引
+beng dian ji 泵电机
+po sui dian ji 破碎电机
+po sui 破碎
+dian ji 电机
+yao bi 摇臂
+zuo yao bi 左摇臂
+you yao bi 右摇臂
+gun tong 滚筒
+zuo gun tong 左滚筒
+you gun tong 右滚筒
+tiao gao 调高
+tiao gao you gang 调高油缸
+you gang 油缸
+ye ya 液压
+ye ya you 液压油
+ye ya beng 液压泵
+ye ya suo 液压锁
+bian pin qi 变频器
+bian ya qi 变压器
+dian kong xiang 电控箱
+kai guan xiang 开关箱
+gong kong ji 工控机
+chuan gan qi 传感器
+wen du chuan gan qi 温度传感器
+ya li chuan gan qi 压力传感器
+qing jiao chuan gan qi 倾角传感器
+bian ma qi 编码器
+dian ci fa 电磁阀
+huan xiang fa 换向阀
+an quan fa 安全阀
+dan xiang fa 单向阀
+fa zu 阀组
+jian su qi 减速器
+jian su xiang 减速箱
+chi lun xiang 齿轮箱
+chi lun 齿轮
+zhou cheng 轴承
+xing xing lun 行星轮
+xing xing jia 行星架
+xing zou bu 行走部
+xing zou xiang 行走箱
+xing zou lun 行走轮
+qu dong lun 驱动轮
+hua xue 滑靴
+dao xiang hua xue 导向滑靴
+ping hua xue 平滑靴
+xiao gui 销轨
+xiao zhou 销轴
+jie chi 截齿
+chi zuo 齿座
+pen wu 喷雾
+pen zui 喷嘴
+leng que shui 冷却水
+leng que qi 冷却器
+shui guan 水管
+you guan 油管
+jiao guan 胶管
+jie tou 接头
+dian lan 电缆
+tuo lan 拖缆
+tuo lan zhuang zhi 拖缆装置
+mi feng 密封
+mi feng quan 密封圈
+fu dong mi feng 浮动密封
+lv xin 滤芯
+guo lv qi 过滤器
+luo shuan 螺栓
+luo mu 螺母
+luo ding 螺钉
+niu ju zhou 扭矩轴
+lian zhou qi 联轴器
+li he qi 离合器
+zhi dong qi 制动器
+yao kong qi 遥控器
+jie chu qi 接触器
+ji dian qi 继电器
+rong duan qi 熔断器
+gua ban shu song ji 刮板输送机
+gua ban ji 刮板机
+ye ya zhi jia 液压支架
+gong zuo mian 工作面
+cai mei ji 采煤机
+geng huan 更换
+yi geng huan 已更换
+chai xia 拆下
+an zhuang 安装
+jian xiu 检修
+wei xiu 维修
+da xiu 大修
+xiao xiu 小修
+bao yang 保养
+dian jian 点检
+xun jian 巡检
+zhu you 注油
+huan you 换油
+jia you 加油
+run hua 润滑
+run hua you 润滑油
+run hua zhi 润滑脂
+jin gu 紧固
+qing xi 清洗
+qing li 清理
+tiao zheng 调整
+jiao zhun 校准
+lou you 漏油
+shen you 渗油
+lou shui 漏水
+lou dian 漏电
+yi xiang 异响
+zhen dong 振动
+fa re 发热
+guo re 过热
+chao wen 超温
+guo zai 过载
+duan lu 短路
+duan lu 断路
+jue yuan 绝缘
+jue yuan zhi 绝缘值
+song dong 松动
+mo sun 磨损
+duan lie 断裂
+bian xing 变形
+gu zhang 故障
+zheng chang 正常
+yi chang 异常
+he ge 合格
+bu he ge 不合格
+wan hao 完好
+bei jian 备件
+xing hao 型号
+bian hao 编号
+chu chang bian hao 出厂编号
+chu chang ri qi 出厂日期
+an zhuang ri qi 安装日期
+geng huan ri qi 更换日期
+wei xiu ri qi 维修日期
+shi yong shi jian 使用时间
+chang jia 厂家
+sheng chan chang jia 生产厂家
+fu ze ren 负责人
+zao ban 早班
+zhong ban 中班
+wan ban 晚班
+ye ban 夜班
+jian xiu ban 检修班
+shang yi ci 上一次
+xia yi ci 下一次
+zuo 左
+you 右

@@ -9,6 +9,7 @@
     "build": "pnpm -r run build",
     "lint": "pnpm -r run lint",
     "services": "bash scripts/start-services.sh",
-    "frontend": "bash scripts/start-frontend.sh"
+    "frontend": "bash scripts/start-frontend.sh",
+    "nfc:register": "pnpm --silent --filter @shearer/ipc-api run nfc:register"
   }
 }

@@ -123,6 +123,15 @@ const ICONS: Record<string, ReactNode> = {
       <path d="m9.3 14.9 2.1 2.1 3.9-4.3" {...stroke} />
     </>
   ),
+  // NFC 标签：贴近感应
+  nfc: (
+    <>
+      <rect height="13" rx="2.6" width="9.4" x="3.2" y="5.5" {...stroke} />
+      <path d="M6.1 12h3.6" {...stroke} />
+      <path d="M15.6 8.6a5 5 0 0 1 0 6.8" {...stroke} />
+      <path d="M18.4 6a8.8 8.8 0 0 1 0 12" {...stroke} />
+    </>
+  ),
   // 系统设置：齿轮
   gear: (
     <>
@@ -234,6 +243,14 @@ const homeNavItems: readonly NavItem[] = [
     from: "#8aeacb",
     to: "#2bb88c",
     tint: "rgba(94, 224, 184, 0.15)",
+  },
+  {
+    label: "NFC 标签",
+    href: "/nfc",
+    icon: "nfc",
+    from: "#f2a6e4",
+    to: "#b03fc4",
+    tint: "rgba(226, 122, 214, 0.15)",
   },
   {
     label: "系统设置",

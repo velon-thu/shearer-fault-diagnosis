@@ -62,6 +62,7 @@ import {
 import { initializeSqlite } from "./db/sqlite";
 import { readDiagnosisTrees } from "./diagnosis/trees";
 import { readMachineMotion, readShmLive, watchShmHeartbeat } from "./shm/live";
+import { nfcRoutes } from "./nfc/routes";
 import {
   DataplaneDataSourceAdapter,
   type DataSourceAdapter,
@@ -155,6 +156,10 @@ export const buildApp = ({
   });
 
   app.register(websocket);
+  app.register(nfcRoutes, {
+    db,
+    authenticate: (token) => getMockAuthSession(token)?.user.employeeNo ?? null,
+  });
 
   let stopHeartbeat: (() => void) | undefined;
   app.addHook("onReady", async () => {

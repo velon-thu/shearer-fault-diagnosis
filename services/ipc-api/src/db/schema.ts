@@ -98,4 +98,53 @@ export const SQLITE_SCHEMA_STATEMENTS = [
     CREATE INDEX IF NOT EXISTS idx_knowledge_assets_type_sort
     ON knowledge_assets(asset_type, sort_order)
   `,
+  // ---- NFC：平板小助手。放 ipc-api 自己的库，数据面的库每次启动会清空 ----
+  `
+    CREATE TABLE IF NOT EXISTS nfc_tablets (
+      tablet_id TEXT PRIMARY KEY,
+      key_sha256 TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `,
+  `
+    CREATE TABLE IF NOT EXISTS nfc_tag_events (
+      id TEXT PRIMARY KEY,
+      tablet_id TEXT NOT NULL,
+      uid TEXT NOT NULL,
+      event_json TEXT NOT NULL,
+      received_at TEXT NOT NULL
+    )
+  `,
+  `
+    CREATE TABLE IF NOT EXISTS nfc_writes (
+      command_id TEXT PRIMARY KEY,
+      tablet_id TEXT NOT NULL,
+      uid TEXT NOT NULL,
+      records_json TEXT NOT NULL,
+      requested_by TEXT,
+      requested_at TEXT NOT NULL,
+      timeout_ms INTEGER NOT NULL,
+      stage TEXT,
+      code TEXT,
+      message TEXT NOT NULL DEFAULT '',
+      bytes_written INTEGER NOT NULL DEFAULT 0,
+      write_ms REAL NOT NULL DEFAULT 0,
+      finished_at TEXT,
+      -- 出结果时已经收到的最后一次碰标签。先后只看这个，不看时间：时钟会往回跳
+      after_event INTEGER,
+      finish_seq INTEGER
+    )
+  `,
+  `
+    CREATE INDEX IF NOT EXISTS idx_nfc_tag_events_tablet_time
+    ON nfc_tag_events(tablet_id, received_at)
+  `,
+  `
+    CREATE INDEX IF NOT EXISTS idx_nfc_tag_events_uid
+    ON nfc_tag_events(uid)
+  `,
+  `
+    CREATE INDEX IF NOT EXISTS idx_nfc_writes_uid
+    ON nfc_writes(uid)
+  `,
 ] as const;

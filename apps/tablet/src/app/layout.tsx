@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { NfcProvider } from "@/components/nfc-provider";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
@@ -20,7 +21,9 @@ export default function RootLayout({
         {/* 首屏定主题：早于 body 执行，避免先闪一下暗色再跳成亮色 */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <NfcProvider>{children}</NfcProvider>
+      </body>
     </html>
   );
 }
