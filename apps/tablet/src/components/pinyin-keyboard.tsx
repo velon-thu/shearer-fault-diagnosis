@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { loadPinyinDict, type PinyinDict } from "@/lib/pinyin";
+import { loadPinyinDict, type PinyinDict } from "../lib/pinyin";
 
 const LETTER_ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"].map((row) => [...row]);
 const DIGITS = [..."1234567890"];

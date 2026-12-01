@@ -113,14 +113,23 @@ export class PinyinDict {
 
 let loading: Promise<PinyinDict> | null = null;
 
+const fetchDictText = async () => {
+  const response = await fetch("/pinyin-dict.txt");
+  if (!response.ok) {
+    throw new Error(`pinyin dict ${response.status}`);
+  }
+  return response.text();
+};
+
+/** 离线软件没有服务器可取，词库跟着页面一起打包，从这里给进来 */
+let readDictText: () => Promise<string> = fetchDictText;
+
+export const setPinyinDictSource = (read: () => Promise<string>) => {
+  readDictText = read;
+};
+
 export const loadPinyinDict = (): Promise<PinyinDict> => {
-  loading ??= fetch("/pinyin-dict.txt")
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`pinyin dict ${response.status}`);
-      }
-      return response.text();
-    })
+  loading ??= readDictText()
     .then((text) => new PinyinDict(text))
     .catch((error: unknown) => {
       loading = null;

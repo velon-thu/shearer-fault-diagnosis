@@ -1,0 +1,60 @@
+.offline-bar {
+  display: flex !important;
+  align-items: center;
+  gap: 14px;
+}
+
+.offline-bar > .nav-crumb-current {
+  font-size: clamp(20px, 2.8vh, 26px);
+  font-weight: 800;
+}
+
+.offline-spacer {
+  flex: 1;
+}
+
+.offline-bar .nav-back {
+  min-height: 48px;
+  min-width: 96px;
+  justify-content: center;
+}
+
+html,
+body {
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nfc-input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* 平板上画面主要靠 CPU 画：毛玻璃、大阴影、过渡动画全部去掉，换来跟手 */
+*,
+*::before,
+*::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+body {
+  background: var(--bg) !important;
+}
+
+.workspace {
+  background: var(--panel) !important;
+}
+
+.st-card {
+  background: var(--panel-2) !important;
+}
+
+.login-osk {
+  background: var(--panel) !important;
+}

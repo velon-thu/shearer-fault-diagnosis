@@ -2,6 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { WebSocket } from "@fastify/websocket";
 import {
   NfcAgentMessageSchema,
+  nfcCheckEdit,
+  nfcLeftBroken,
+  nfcNdefOf,
+  nfcReplaceText,
+  type NfcEditRefusal,
   type NfcAgentMessage,
   type NfcPushMessage,
   type NfcReaderState,
@@ -10,9 +15,7 @@ import {
   type NfcTagEvent,
   type NfcWrite,
 } from "@shearer/contracts";
-import { leftBroken } from "./detail";
 import type { NfcStore } from "./store";
-import { ndefOf, replaceText } from "./text";
 
 type Log = {
   info: (message: string) => void;
@@ -206,24 +209,51 @@ export class NfcHub {
         this.ack(agent.socket, message.id);
         if (changed) {
           this.clearResultTimer(message.commandId);
-          // 标签没拿开，小助手不会再报一次，这里跟着改；补报的是以前的事，不动
-          if (agent.tag && !message.replayed && this.store.getWrite(message.commandId)?.uid === agent.tag.uid) {
-            if (message.code === "OK") {
-              agent.tag = { ...agent.tag, ndef: ndefOf(this.store.recordsOf(message.commandId)) };
-              this.pushTablet(tabletId);
-            } else if (leftBroken(message)) {
-              agent.tag = null;                           // 内容靠不住了，要重新贴一下
-              this.lastTag.delete(tabletId);
-              this.pushTablet(tabletId);
-            }
+          if (!message.replayed) {
+            this.afterWrite(tabletId, agent, this.store.getWrite(message.commandId)?.uid, message, () =>
+              this.store.recordsOf(message.commandId),
+            );
           }
           this.pushWrite(message.commandId);
         }
         return;
       }
 
+      case "write.local": {
+        const fresh = this.store.addLocalWrite(tabletId, message);
+        this.ack(agent.socket, message.id);
+        if (fresh) {
+          if (!message.replayed) {
+            this.afterWrite(tabletId, agent, message.uid, message, () => message.records);
+          }
+          this.pushTablet(tabletId);                      // 让打开着的页面刷新
+        }
+        return;
+      }
+
       default:
         return;
+    }
+  }
+
+  /** 标签没拿开，小助手不会再报一次，这里跟着改 */
+  private afterWrite(
+    tabletId: string,
+    agent: Agent,
+    uid: string | undefined,
+    result: { code: string; bytesWritten: number },
+    records: () => NfcRecord[],
+  ) {
+    if (!agent.tag || agent.tag.uid !== uid) {
+      return;
+    }
+    if (result.code === "OK") {
+      agent.tag = { ...agent.tag, ndef: nfcNdefOf(records()) };
+      this.pushTablet(tabletId);
+    } else if (nfcLeftBroken(result)) {
+      agent.tag = null;                                   // 内容靠不住了，要重新贴一下
+      this.lastTag.delete(tabletId);
+      this.pushTablet(tabletId);
     }
   }
 
@@ -272,26 +302,21 @@ export class NfcHub {
     base: string;
     text: string;
     requestedBy: string | null;
-  }): NfcWrite | "offline" | "no_tag" | "read_only" | "changed" {
+  }): NfcWrite | "offline" | NfcEditRefusal {
     const agent = this.agents.get(request.tabletId);
     if (!agent) {
       return "offline";
     }
-    if (agent.tag?.uid !== request.uid) {
-      return "no_tag";
-    }
-    if (!agent.tag.writable) {
-      return "read_only";
+    const refusal = nfcCheckEdit(agent.tag, request.uid, request.base);
+    if (refusal || !agent.tag) {
+      return refusal ?? "no_tag";
     }
     const { ndef } = agent.tag;
-    if ((ndef.state === "ok" ? (ndef.text ?? "") : "") !== request.base) {
-      return "changed";
-    }
     return (
       this.requestWrite({
         tabletId: request.tabletId,
         uid: request.uid,
-        records: replaceText(ndef, request.text),
+        records: nfcReplaceText(ndef, request.text),
         timeoutMs: EDIT_TIMEOUT_MS,
         requestedBy: request.requestedBy,
       }) ?? "offline"

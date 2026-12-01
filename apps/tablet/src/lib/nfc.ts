@@ -13,18 +13,12 @@ import {
 } from "@shearer/contracts";
 import { resolveHttpBase } from "@/lib/api-base";
 import { getStoredAccessToken } from "@/lib/auth";
+import { NfcRefusedError } from "@/lib/nfc-source";
 
 const TabletsApiResponseSchema = createApiSuccessResponseSchema(NfcTabletsResponseSchema);
 
 const DetailApiResponseSchema = createApiSuccessResponseSchema(NfcTagDetailSchema);
 const WriteApiResponseSchema = createApiSuccessResponseSchema(NfcWriteSchema);
-
-/** 工控机明确拒绝，带原因代码；别的异常（断网等）没有代码 */
-export class NfcApiError extends Error {
-  constructor(readonly code: string) {
-    super(code);
-  }
-}
 
 const call = async (path: string, body?: unknown): Promise<unknown> => {
   const response = await fetch(`${resolveHttpBase()}/api/nfc${path}`, {
@@ -39,7 +33,7 @@ const call = async (path: string, body?: unknown): Promise<unknown> => {
   const json: unknown = await response.json();
   if (!response.ok) {
     const parsed = ApiErrorResponseSchema.safeParse(json);
-    throw new NfcApiError(parsed.success ? parsed.data.error.code : "UNKNOWN");
+    throw new NfcRefusedError(parsed.success ? parsed.data.error.code : "UNKNOWN");
   }
   return json;
 };
@@ -87,6 +81,3 @@ export const editTagText = async (
 
 export const fetchNfcWrite = async (commandId: string): Promise<NfcWrite> =>
   WriteApiResponseSchema.parse(await call(`/writes/${commandId}`)).data;
-
-/** 04007384 → 04 00 73 84，方便人核对 */
-export const formatUid = (uid: string) => uid.replace(/(..)(?=.)/g, "$1 ");

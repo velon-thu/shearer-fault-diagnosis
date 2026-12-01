@@ -92,6 +92,19 @@ export const NfcAgentMessageSchema = z.discriminatedUnion("type", [
     writeMs: z.number(),
     replayed: z.boolean(),
   }),
+  // 平板离线软件写的，告诉工控机一声（v1 之后加的，需要 ack）
+  z.object({
+    ...agentBase,
+    type: z.literal("write.local"),
+    commandId: z.string(),
+    code: NfcAgentWriteCodeSchema,
+    message: z.string(),
+    uid: NfcUidSchema,
+    records: z.array(NfcRecordSchema),
+    bytesWritten: z.number().int(),
+    writeMs: z.number(),
+    replayed: z.boolean(),
+  }),
 ]);
 
 /* ---------------- 工控机 ⇄ 网页 ---------------- */

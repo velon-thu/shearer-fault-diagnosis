@@ -13,6 +13,8 @@ import {
 
 type WriteResult = Extract<NfcAgentMessage, { type: "write.result" }>;
 
+type LocalWrite = Extract<NfcAgentMessage, { type: "write.local" }>;
+
 type WriteRow = {
   command_id: string;
   tablet_id: string;
@@ -28,6 +30,8 @@ type WriteRow = {
 };
 
 const MAX_EVENTS = 20000;
+/** requested_by 为它 = 平板离线软件写的 */
+const LOCAL = "@tablet";
 
 export const hashKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
@@ -144,17 +148,21 @@ export class NfcStore {
   }
 
   /** 已有结果的写入，后出结果的在前。seq 是出结果时最后一次碰标签的到达序号 */
-  finishedWritesOf(uid: string, limit: number): Array<NfcWrite & { records: NfcRecord[]; seq: number }> {
+  finishedWritesOf(
+    uid: string,
+    limit: number,
+  ): Array<NfcWrite & { records: NfcRecord[]; seq: number; local: boolean }> {
     const rows = this.db
       .prepare(
         `SELECT * FROM nfc_writes WHERE uid = ? AND finished_at IS NOT NULL
          ORDER BY after_event DESC, finish_seq DESC LIMIT ?`,
       )
-      .all(uid, limit) as Array<WriteRow & { records_json: string; after_event: number | null }>;
+      .all(uid, limit) as Array<WriteRow & { records_json: string; requested_by: string | null; after_event: number | null }>;
     return rows.map((row) => ({
       ...toWrite(row),
       records: NfcRecordSchema.array().parse(JSON.parse(row.records_json)),
       seq: row.after_event ?? 0,
+      local: row.requested_by === LOCAL,
     }));
   }
 
@@ -163,6 +171,35 @@ export class NfcStore {
       .prepare("SELECT records_json FROM nfc_writes WHERE command_id = ?")
       .get(commandId) as { records_json: string } | undefined;
     return row ? NfcRecordSchema.array().parse(JSON.parse(row.records_json)) : [];
+  }
+
+  /** 平板离线软件写的。返回 false = 以前收过 */
+  addLocalWrite(tabletId: string, message: LocalWrite): boolean {
+    const now = new Date().toISOString();
+    return (
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO nfc_writes
+             (command_id, tablet_id, uid, records_json, requested_by, requested_at, timeout_ms,
+              code, message, bytes_written, write_ms, finished_at, after_event, finish_seq)
+           VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?,
+             (SELECT COALESCE(MAX(rowid), 0) FROM nfc_tag_events),
+             (SELECT COALESCE(MAX(finish_seq), 0) + 1 FROM nfc_writes))`,
+        )
+        .run(
+          message.commandId,
+          tabletId,
+          message.uid,
+          JSON.stringify(message.records),
+          LOCAL,
+          now,
+          message.code,
+          message.message,
+          message.bytesWritten,
+          message.writeMs,
+          now,
+        ).changes > 0
+    );
   }
 
   /** 已经有结果的命令不再退回到进行中 */

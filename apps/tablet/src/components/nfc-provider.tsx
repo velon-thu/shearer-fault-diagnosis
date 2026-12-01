@@ -19,7 +19,8 @@ import {
 } from "react";
 import { resolveWsBase } from "@/lib/api-base";
 import { getStoredAccessToken } from "@/lib/auth";
-import { formatUid, getStoredTabletId, storeTabletId } from "@/lib/nfc";
+import { getStoredTabletId, storeTabletId } from "@/lib/nfc";
+import { formatUid } from "@/lib/nfc-text";
 
 type NfcContextValue = {
   /** 本机平板编号；null = 这个浏览器不用 NFC */

@@ -11,11 +11,11 @@ import {
   NfcWriteRequestSchema,
   NfcWriteSchema,
   createApiSuccessResponseSchema,
+  nfcTextRecord,
 } from "@shearer/contracts";
 import { tagDetail } from "./detail";
 import { NfcHub } from "./hub";
 import { NfcStore } from "./store";
-import { textRecord } from "./text";
 
 const TabletsApiResponseSchema = createApiSuccessResponseSchema(NfcTabletsResponseSchema);
 const TabletApiResponseSchema = createApiSuccessResponseSchema(NfcTabletSchema);
@@ -160,7 +160,7 @@ export const nfcRoutes = async (app: FastifyInstance, { db, authenticate }: Opti
         const write = hub.requestWrite({
           tabletId,
           uid,
-          records: records ?? [textRecord(text ?? "")],
+          records: records ?? [nfcTextRecord(text ?? "")],
           timeoutMs,
           requestedBy: token ? authenticate(token) : null,
         });

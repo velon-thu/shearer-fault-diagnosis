@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export * from "./nfc";
+export * from "./nfc-logic";
 
 export const LinkStatusSchema = z.enum(["connected", "disconnected"]);
 export const DeviceStatusSchema = z.enum(["ok", "warn", "error", "offline"]);

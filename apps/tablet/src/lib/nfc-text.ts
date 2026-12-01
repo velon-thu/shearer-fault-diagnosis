@@ -37,3 +37,6 @@ export const bytesLeft = (capacityBytes: number, text: string, otherBytes: numbe
   const message = record + otherBytes;
   return capacityBytes - LOCK_TLV_BYTES - (message < 255 ? 2 : 4) - message;
 };
+
+/** 04007384 → 04 00 73 84，方便人核对 */
+export const formatUid = (uid: string) => uid.replace(/(..)(?=.)/g, "$1 ");

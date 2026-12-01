@@ -5,7 +5,7 @@ const Fastify = require("fastify");
 const websocket = require("@fastify/websocket");
 const { SQLITE_SCHEMA_STATEMENTS } = require("../dist/db/schema.js");
 const { nfcRoutes } = require("../dist/nfc/routes.js");
-const { replaceText, textOf, textRecord } = require("../dist/nfc/text.js");
+const { nfcReplaceText: replaceText, nfcTextOf: textOf, nfcTextRecord: textRecord } = require("@shearer/contracts");
 const { NfcStore } = require("../dist/nfc/store.js");
 
 const KEY = "key-of-tablet-one-123456";
@@ -483,6 +483,47 @@ test("时钟往回跳：最新内容、连接顺序、改写记录都按到达�
   await put("2026-12-01T09:00:00.000+08:00", "丙");
   d = await detail(api);
   assert.deepEqual([d.text, d.connections.map((c) => c.action).slice(0, 2)], ["丙", ["read", "written"]]);
+});
+
+const local = (f = {}) =>
+  env("write.local", { commandId: `local-${++seq}`, code: "OK", message: "", uid: UID, records: [textRecord("离线写的")], bytesWritten: 20, writeMs: 300, replayed: false, ...f });
+
+test("离线软件写的：工控机在线时页面跟着变，历史记为改写；重发不重复记", async (t) => {
+  const { db } = openDb();
+  const { base, api } = await startServer(t, db);
+  const [a, p] = [await agent(base), await page(base)];
+  a.send(seen());
+  await p.wait((x) => x.type === "tag");
+  const m = local();
+  a.send(m);
+  a.send(m);
+  await a.wait(() => a.msgs.filter((x) => x.ackId === m.id).length === 2);
+  await p.wait((x) => x.type === "tablet" && x.data.tag?.ndef.text === "离线写的");
+  let d = await detail(api);
+  assert.deepEqual([d.text, d.connections.map((c) => c.action)], ["离线写的", ["written"]]);
+  // 接着在网页上改，以离线写的为准
+  assert.equal((await edit(api, { base: "你好", text: "x" })).json.error.code, "NFC_TAG_CHANGED");
+  assert.equal((await edit(api, { base: "离线写的", text: "x" })).status, 200);
+});
+
+test("工控机没电时用离线软件改的：恢复后补传，归到补传的那次连接，内容是改过的", async (t) => {
+  const { db } = openDb();
+  const { base, api } = await startServer(t, db);
+  const a = await agent(base);
+  const ack = async (m) => { a.send(m); await a.wait((x) => x.ackId === m.id); };
+  const at = (s) => `2026-12-01T10:00:${s}.000+08:00`;
+  await ack({ ...seen(), ts: at("01") });
+  a.send(env("tag.removed", { uid: UID }));
+  await ack({ ...seen({ replayed: true }), ts: at("05") });
+  await ack(local({ replayed: true }));
+  await ack({ ...seen({ replayed: true, ndef: { state: "ok", records: [textRecord("离线写的")], text: "离线写的" } }), ts: at("09") });
+  let d = await detail(api);
+  assert.deepEqual(d.connections.map((c) => [c.at.slice(17, 19), c.replayed, c.action]), [["09", true, "read"], ["05", true, "written"], ["01", false, "read"]]);
+  assert.equal(d.text, "离线写的");
+  // 离线写坏了：记着没写完的
+  await ack(local({ replayed: true, code: "INTERRUPTED", records: [textRecord("没写完")], bytesWritten: 0 }));
+  d = await detail(api);
+  assert.deepEqual([d.state, d.unfinished, d.connections[0].action], ["unknown", "没写完", "write_failed"]);
 });
 
 test("文字编解码：UTF-16 的标签也读得对；空文字去掉那条记录", () => {

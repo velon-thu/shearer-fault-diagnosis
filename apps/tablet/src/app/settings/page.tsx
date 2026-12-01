@@ -10,7 +10,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { AppShell, useAppShellState } from "@/components/app-shell";
 import { useNfc } from "@/components/nfc-provider";
-import { fetchNfcTablets, formatUid } from "@/lib/nfc";
+import { fetchNfcTablets } from "@/lib/nfc";
+import { formatUid } from "@/lib/nfc-text";
 import { useTheme, type ThemeName } from "@/lib/theme";
 import { resolveHttpBase } from "@/lib/api-base";
 
