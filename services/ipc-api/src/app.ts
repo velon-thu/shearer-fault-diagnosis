@@ -1,3 +1,4 @@
+import type { DatabaseSync } from "node:sqlite";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import websocket from "@fastify/websocket";
@@ -139,10 +140,11 @@ const getRangeWindow = (range: string) => {
 
 export const buildApp = ({
   adapter = new DataplaneDataSourceAdapter(),
+  db = initializeSqlite(),
 }: {
   adapter?: DataSourceAdapter;
+  db?: DatabaseSync;
 } = {}) => {
-  initializeSqlite();
 
   const app = Fastify({
     logger: true,
@@ -518,20 +520,25 @@ export const buildApp = ({
     }),
   );
 
-  app.get("/ws/live", { websocket: true }, (socket) => {
-    const unsubscribe = adapter.subscribe((event) => {
-      socket.send(
-        JSON.stringify(
-          LiveMessageSchema.parse({
-            type: event.type,
-            data: event.data,
-          }),
-        ),
-      );
-    });
+  // 必须放进子插件：根上的路由注册得比 websocket 插件加载早，会被当成普通 GET，升级永远失败
+  app.register(async (live) => {
+    live.get("/ws/live", { websocket: true }, (socket) => {
+      const unsubscribe = adapter.subscribe((event) => {
+        if (socket.readyState !== socket.OPEN) {
+          return;
+        }
+        socket.send(
+          JSON.stringify(
+            LiveMessageSchema.parse({
+              type: event.type,
+              data: event.data,
+            }),
+          ),
+        );
+      });
 
-    socket.on("close", () => {
-      unsubscribe();
+      socket.on("close", unsubscribe);
+      socket.on("error", () => socket.terminate());
     });
   });
 

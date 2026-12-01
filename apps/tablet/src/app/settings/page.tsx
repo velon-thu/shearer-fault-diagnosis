@@ -72,11 +72,21 @@ export default function SettingsPage() {
     void loadSettings();
   }, []);
 
+  // 实时推送来过一次之后就跟着它走：断开也如实显示，不再停在打开页面那一刻
+  const [liveSeen, setLiveSeen] = useState(false);
+  const liveConnected = shellState.connection.tabletToIpc === "connected";
+  useEffect(() => {
+    if (liveConnected) {
+      setLiveSeen(true);
+    }
+  }, [liveConnected]);
+  const live = liveSeen ? shellState.connection : null;
+
   const modules = useMemo(() => {
     if (!settings) {
       return [];
     }
-    const c = settings.connection;
+    const c = live ?? settings.connection;
     return [
       { name: "HPC", status: c.hpc },
       { name: "MOC", status: c.moc },
@@ -87,7 +97,7 @@ export default function SettingsPage() {
       { name: "BP1", status: c.bp1 },
       { name: "BP2", status: c.bp2 },
     ];
-  }, [settings]);
+  }, [live, settings]);
 
   const dataSource = settings?.dataSource;
   const onlineCount = modules.filter((m) => m.status === "ok").length;

@@ -17,7 +17,7 @@ import {
   getSafeNextPath,
   getStoredAccessToken,
 } from "@/lib/auth";
-import { resolveHttpBase } from "@/lib/api-base";
+import { resolveHttpBase, resolveWsBase } from "@/lib/api-base";
 
 const BootstrapApiResponseSchema = createApiSuccessResponseSchema(BootstrapResponseSchema);
 
@@ -34,24 +34,11 @@ const fallbackConnection: ConnectionStatus = {
   syncAt: "",
 };
 
-const resolveWsUrl = () => {
-  if (typeof window === "undefined") {
-    return "";
-  }
+const resolveWsUrl = () =>
+  // 跟着 HTTP 地址走。以前只认 localhost，平板用 IP 打开时会连到 3000 的前端服务上
+  process.env.NEXT_PUBLIC_WS_URL || `${resolveWsBase()}/ws/live`;
 
-  if (process.env.NEXT_PUBLIC_WS_URL) {
-    return process.env.NEXT_PUBLIC_WS_URL;
-  }
-
-  const { hostname, port, protocol } = window.location;
-  const wsProtocol = protocol === "https:" ? "wss:" : "ws:";
-
-  if ((hostname === "localhost" || hostname === "127.0.0.1") && port === "3000") {
-    return `${wsProtocol}//${hostname}:18080/ws/live`;
-  }
-
-  return `${wsProtocol}//${window.location.host}/ws/live`;
-};
+const WS_RETRY_MAX_MS = 15_000;
 
 export type AppShellState = {
   bootstrap: BootstrapResponse | null;
@@ -146,27 +133,40 @@ export const useAppShellState = (): AppShellState => {
 
     void loadBootstrap();
 
-    const ws = new WebSocket(resolveWsUrl());
+    let ws: WebSocket | null = null;
+    let retryTimer = 0;
+    let retryMs = 1_000;
 
-    ws.onmessage = (event) => {
-      try {
-        const parsed = LiveMessageSchema.parse(JSON.parse(event.data));
-        setConnection(parsed.data);
-      } catch {
+    const openWs = () => {
+      ws = new WebSocket(resolveWsUrl());
+
+      ws.onmessage = (event) => {
+        retryMs = 1_000;
+        try {
+          const parsed = LiveMessageSchema.parse(JSON.parse(event.data));
+          setConnection(parsed.data);
+        } catch {
+          setConnection(fallbackConnection);
+        }
+      };
+
+      // 断了就显示断开，然后一直重连：工控机重启后页面不用手动刷新
+      ws.onclose = () => {
+        if (cancelled) {
+          return;
+        }
         setConnection(fallbackConnection);
-      }
+        retryTimer = window.setTimeout(openWs, retryMs);
+        retryMs = Math.min(retryMs * 2, WS_RETRY_MAX_MS);
+      };
     };
-
-    ws.onerror = () => {
-      setConnection((current) =>
-        current.tabletToIpc === "connected" ? current : fallbackConnection,
-      );
-    };
+    openWs();
 
     return () => {
       cancelled = true;
       controller.abort();
-      ws.close();
+      window.clearTimeout(retryTimer);
+      ws?.close();
     };
   }, []);
 
