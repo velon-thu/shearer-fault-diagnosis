@@ -148,10 +148,12 @@ test("断网期间碰的：补传只进记录，不弹、不算当前标签", as
   const { db, store } = openDb();
   const { base, api } = await startServer(t, db);
   const [a, p] = [await agent(base), await page(base)];
+  const before = p.msgs.filter((x) => x.type === "tablet").length;
   const m = seen({ replayed: true });
   a.send(m);
   await a.wait((x) => x.ackId === m.id);
   await sleep(50);
+  assert.ok(p.msgs.filter((x) => x.type === "tablet").length > before);   // 页面据此刷新记录
   assert.equal(store.recentTagEvents("TAB-01", 10)[0].replayed, true);
   assert.equal(pop(p).length, 0);
   assert.equal((await api("GET", "/tablets/TAB-01")).json.data.tag, null);

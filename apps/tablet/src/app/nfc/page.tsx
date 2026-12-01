@@ -117,7 +117,6 @@ export default function NfcPage() {
   const presentUid = tablet?.tag?.uid ?? null;
   const uid = presentUid ?? lastTagUid;
   const present = uid !== null && presentUid === uid;
-  const presentText = present ? (tablet?.tag?.ndef.text ?? "") : null;
   const ready = tablet?.online === true && tablet.reader === "ready";
   const busy = pending !== null || commandId !== null;
 
@@ -145,9 +144,10 @@ export default function NfcPage() {
     setCommandId(null);
   }, [uid]);
 
+  // 平板有任何动静（贴上、拿开、重连、补传到了）都重新取一遍
   useEffect(() => {
     void reload();
-  }, [reload, present, presentText]);
+  }, [reload, tablet]);
 
   const entries = detail ? toEntries(detail.text) : [];
   const entryCount = entries.length;

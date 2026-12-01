@@ -173,7 +173,11 @@ export class NfcHub {
           this.lastTag.get(tabletId) === event.uid && performance.now() - agent.helloAt < RESEND_WINDOW_MS;
         const fresh = this.store.addTagEvent(event);      // 先落库，再确认
         this.ack(agent.socket, message.id);
-        if (!fresh || event.replayed) {
+        if (!fresh) {
+          return;
+        }
+        if (event.replayed) {
+          this.pushTablet(tabletId);                      // 不弹窗，但让打开着的页面刷新记录
           return;
         }
         agent.tag = event;
